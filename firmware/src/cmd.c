@@ -3,6 +3,7 @@
 
 #include "cmd.h"
 #include "bus.h"
+#include "sniff.h"
 
 #include <ctype.h>
 #include <stdbool.h>
@@ -21,12 +22,20 @@ static void cmd_mode(int argc, char **argv) {
         printf("OK %s\n", master ? "master" : "sniff");
         return;
     } else if (argc == 2) {
-        // TODO: switch hardware
-        if (!strcmp(argv[1], "master"))
+        if (!strcmp(argv[1], "master")) {
+            if (!master) {
+                sniff_stop();
+                bus_init();
+            }
+
             master = true;
-        else if (!strcmp(argv[1], "sniff"))
+        } else if (!strcmp(argv[1], "sniff")) {
+            if (master) {
+                bus_deinit();
+                sniff_start();
+            }
             master = false;
-        else {
+        } else {
             printf("ERR syntax mode must be master or sniff\n");
             return;
         }

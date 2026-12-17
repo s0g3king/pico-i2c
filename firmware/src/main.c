@@ -3,6 +3,7 @@
 
 #include "bus.h"
 #include "cmd.h"
+#include "sniff.h"
 
 #include <pico/error.h>
 #include <pico/stdio.h>
@@ -20,6 +21,7 @@ int main(void) {
     bool overflow = 0;
 
     while (true) {
+        sniff_poll();
         // get user input
         c = getchar_timeout_us(0);
         if (c == PICO_ERROR_TIMEOUT)

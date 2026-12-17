@@ -1,0 +1,13 @@
+.program sniff
+.wrap_target
+top:
+    mov isr, null       ; ISR = 0
+    in pins, 2          ; ISR = current 2 bit state
+
+    mov x, isr
+    jmp x!=y changed
+.wrap
+changed:
+    push noblock
+    mov y, x
+    jmp top

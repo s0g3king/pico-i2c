@@ -33,6 +33,8 @@ void bus_init(void) {
     gpio_pull_up(BUS_SCL);
 }
 
+void bus_deinit(void) { i2c_deinit(BUS_I2C); }
+
 int bus_scan(uint8_t *found, int max) {
     int count = 0;
     uint8_t dummy;
@@ -65,7 +67,8 @@ int bus_write(const uint8_t *buf, uint8_t addr, uint8_t size) {
     return map_result(res);
 }
 
-int bus_xfer(const uint8_t *wbuf, uint8_t *rbuf, uint8_t addr, uint8_t wsize, uint8_t rsize, int *nack_at) {
+int bus_xfer(const uint8_t *wbuf, uint8_t *rbuf, uint8_t addr, uint8_t wsize, uint8_t rsize,
+             int *nack_at) {
     // nostop = true: keep the bus, so the read below starts with a repeated START
     int res = i2c_write_timeout_us(BUS_I2C, addr, wbuf, wsize, true, BUS_XFER_TIMEOUT_US);
     if (res != wsize) {
