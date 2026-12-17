@@ -13,6 +13,40 @@
 
 #define MAX_ARGS (LINE_SIZE / 2 + 1)
 
+static bool master = true; // master or sniff mode
+
+static void cmd_mode(int argc, char **argv) {
+    printf("# cmd: parsed mode\n");
+    if (argc == 1) {
+        printf("OK %s\n", master ? "master" : "sniff");
+        return;
+    } else if (argc == 2) {
+        // TODO: switch hardware
+        if (!strcmp(argv[1], "master"))
+            master = true;
+        else if (!strcmp(argv[1], "sniff"))
+            master = false;
+        else {
+            printf("ERR syntax mode must be master or sniff\n");
+            return;
+        }
+    } else {
+        printf("ERR syntax mode takes one argument master or sniff\n");
+        return;
+    }
+    printf("OK %s\n", master ? "master" : "sniff");
+    return;
+}
+
+// prints ERR and returns false if the bus commands are not allowed right now
+static bool require_master(void) {
+    if (!master) {
+        printf("ERR mode sniff\n");
+        return false;
+    }
+    return true;
+}
+
 // parse a hex byte of 1-2 digits, no 0x prefix ("5", "50", "ab").
 // returns true and sets *out on success; false (and *out untouched) otherwise.
 static bool parse_hex_byte(const char *s, uint8_t *out) {
@@ -43,6 +77,8 @@ static void print_bus_err(int res) {
 
 static void cmd_scan(int argc, char **argv) {
     printf("# cmd: parsed scan\n");
+    if (!require_master())
+        return;
     if (argc != 1) {
         printf("ERR syntax scan does not take arguments\n");
         return;
@@ -61,6 +97,8 @@ static void cmd_scan(int argc, char **argv) {
 
 static void cmd_read(int argc, char **argv) {
     printf("# cmd: parsed read\n");
+    if (!require_master())
+        return;
     if (argc != 3) {
         printf("ERR syntax read needs <addr> <size>\n");
         return;
@@ -101,6 +139,8 @@ static void cmd_read(int argc, char **argv) {
 
 static void cmd_write(int argc, char **argv) {
     printf("# cmd: parsed write\n");
+    if (!require_master())
+        return;
     if (argc < 3) {
         printf("ERR syntax write needs <addr> <byte> [<byte> ...]\n");
         return;
@@ -144,6 +184,8 @@ static void cmd_write(int argc, char **argv) {
 
 static void cmd_xfer(int argc, char **argv) {
     printf("# cmd: parsed xfer\n");
+    if (!require_master())
+        return;
     if (argc < 4) {
         printf("ERR syntax xfer needs <addr> <byte> [<byte> ...] <size>\n");
         return;
@@ -216,6 +258,8 @@ void cmd_handle(char *line) {
         cmd_write(argc, argv);
     } else if (strcmp(argv[0], "xfer") == 0) {
         cmd_xfer(argc, argv);
+    } else if (strcmp(argv[0], "mode") == 0) {
+        cmd_mode(argc, argv);
     } else {
         printf("ERR syntax unknown command\n");
     }
