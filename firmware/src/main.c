@@ -1,6 +1,7 @@
 /* main.c entry point for pico firmware */
 /* author: s0g3king */
 
+#include "bus.h"
 #include "cmd.h"
 
 #include <pico/error.h>
@@ -10,6 +11,7 @@
 
 int main(void) {
     stdio_init_all(); // start USB stdio (TinyUSB runs in background)
+    bus_init();
 
     int c;
     char line[LINE_SIZE + 1];

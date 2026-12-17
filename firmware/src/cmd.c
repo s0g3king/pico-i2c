@@ -2,6 +2,7 @@
 /* author: s0g3king */
 
 #include "cmd.h"
+#include "bus.h"
 
 #include <ctype.h>
 #include <stdbool.h>
@@ -31,7 +32,16 @@ static void cmd_scan(int argc, char **argv) {
         printf("ERR syntax scan does not take arguments\n");
         return;
     }
-    printf("OK\n");
+
+    uint8_t found[112];
+    int num = bus_scan(found, sizeof(found));
+
+    printf("OK");
+
+    for (int i = 0; i < num; ++i) {
+        printf(" %02x", found[i]);
+    }
+    printf("\n");
 }
 
 static void cmd_read(int argc, char **argv) {
