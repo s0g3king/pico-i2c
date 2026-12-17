@@ -1,19 +1,49 @@
 /* main.c entry point for pico firmware */
 /* author: s0g3king */
 
-#include "pico/stdlib.h"
+#include <pico/error.h>
+#include <pico/stdio.h>
+#include <stdbool.h>
 #include <stdio.h>
+
+#define LINE_SIZE 128
 
 int main(void) {
     stdio_init_all(); // start USB stdio (TinyUSB runs in background)
 
-    gpio_init(25);              // give GP25 to the SIO block (software control)
-    gpio_set_dir(25, GPIO_OUT); // make it an output
+    int c;
+    char line[LINE_SIZE + 1];
+    int len = 0;
+    bool ready = 0;
+    bool overflow = 0;
 
-    int n = 0;
     while (true) {
-        gpio_put(25, n % 2);
-        printf("hello %d\n", n++);
-        sleep_ms(500);
+        // get user input
+        c = getchar_timeout_us(0);
+        if (c == PICO_ERROR_TIMEOUT)
+            continue;
+        if (c == '\n' || c == '\r') {
+            // line was too long
+            if (overflow) {
+                printf("[ERROR] line too long\n");
+                len = 0;
+                overflow = 0;
+            }
+            line[len] = 0;
+            if (len)
+                ready = 1;
+        } else if (len < LINE_SIZE) {
+            line[len] = c;
+            ++len;
+        } else {
+            overflow = 1;
+        }
+
+        // input ready, process it
+        if (ready) {
+            printf("%s\n", line);
+            len = 0;
+            ready = 0;
+        }
     }
 }
