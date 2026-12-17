@@ -1,12 +1,12 @@
 /* main.c entry point for pico firmware */
 /* author: s0g3king */
 
+#include "cmd.h"
+
 #include <pico/error.h>
 #include <pico/stdio.h>
 #include <stdbool.h>
 #include <stdio.h>
-
-#define LINE_SIZE 128
 
 int main(void) {
     stdio_init_all(); // start USB stdio (TinyUSB runs in background)
@@ -41,7 +41,8 @@ int main(void) {
 
         // input ready, process it
         if (ready) {
-            printf("%s\n", line);
+            printf("# cmd: %s\n", line);
+            cmd_handle(line);
             len = 0;
             ready = 0;
         }

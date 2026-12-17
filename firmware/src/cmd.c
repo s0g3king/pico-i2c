@@ -1,0 +1,77 @@
+/* cmd.c command parsing and dispatch for the host protocol (docs/PROTOCOL.md) */
+/* author: s0g3king */
+
+#include "cmd.h"
+
+#include <ctype.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_ARGS (LINE_SIZE / 2 + 1)
+
+// parse a hex byte of 1-2 digits, no 0x prefix ("5", "50", "ab").
+// returns true and sets *out on success; false (and *out untouched) otherwise.
+static bool parse_hex_byte(const char *s, uint8_t *out) {
+    size_t n = strlen(s);
+    if (n < 1 || n > 2)
+        return false;
+    for (size_t i = 0; i < n; i++)
+        if (!isxdigit((unsigned char)s[i]))
+            return false;
+    *out = (uint8_t)strtoul(s, NULL, 16); // can't exceed 0xff: max 2 hex digits
+    return true;
+}
+
+static void cmd_scan(int argc, char **argv) {
+    printf("# cmd: parsed scan\n");
+    if (argc != 1) {
+        printf("ERR syntax scan does not take arguments\n");
+        return;
+    }
+    printf("OK\n");
+}
+
+static void cmd_read(int argc, char **argv) {
+    printf("# cmd: parsed read\n");
+    if (argc != 3) {
+        printf("ERR syntax read needs <addr> <size>\n");
+        return;
+    }
+    printf("OK\n");
+}
+
+static void cmd_write(int argc, char **argv) {
+    printf("# cmd: parsed write\n");
+    printf("OK\n");
+}
+
+static void cmd_xfer(int argc, char **argv) {
+    printf("# cmd: parsed xfer\n");
+    printf("OK\n");
+}
+
+void cmd_handle(char *line) {
+    char *argv[MAX_ARGS];
+    int argc = 0;
+    char *save;
+    for (char *w = strtok_r(line, " ", &save); w && argc < MAX_ARGS; w = strtok_r(NULL, " ", &save))
+        argv[argc++] = w;
+
+    if (argc == 0)
+        return;
+
+    if (strcmp(argv[0], "scan") == 0) {
+        cmd_scan(argc, argv);
+    } else if (strcmp(argv[0], "read") == 0) {
+        cmd_read(argc, argv);
+    } else if (strcmp(argv[0], "write") == 0) {
+        cmd_write(argc, argv);
+    } else if (strcmp(argv[0], "xfer") == 0) {
+        cmd_xfer(argc, argv);
+    } else {
+        printf("ERR syntax unknown command\n");
+    }
+}
