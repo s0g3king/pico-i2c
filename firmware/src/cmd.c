@@ -101,12 +101,101 @@ static void cmd_read(int argc, char **argv) {
 
 static void cmd_write(int argc, char **argv) {
     printf("# cmd: parsed write\n");
+    if (argc < 3) {
+        printf("ERR syntax write needs <addr> <byte> [<byte> ...]\n");
+        return;
+    }
+
+    uint8_t addr;
+    if (!parse_hex_byte(argv[1], &addr)) {
+        printf("ERR syntax addr must be a single hex byte\n");
+        return;
+    }
+
+    if (addr < 0x08 || addr > 0x77) {
+        printf("ERR syntax addr out of range\n");
+        return;
+    }
+
+    // argv[2] .. argv[argc - 1] are the data bytes
+    uint8_t data[MAX_ARGS];
+    uint8_t size = argc - 2;
+    for (uint8_t i = 0; i < size; ++i) {
+        if (!parse_hex_byte(argv[2 + i], &data[i])) {
+            printf("ERR syntax data byte %u is not a single hex byte\n", i);
+            return;
+        }
+    }
+
+    int res = bus_write(data, addr, size);
+
+    if (res < 0) {
+        print_bus_err(res);
+        return;
+    }
+
+    if (res < size) {
+        printf("ERR nack data %d\n", res);
+        return;
+    }
+
     printf("OK\n");
 }
 
 static void cmd_xfer(int argc, char **argv) {
     printf("# cmd: parsed xfer\n");
-    printf("OK\n");
+    if (argc < 4) {
+        printf("ERR syntax xfer needs <addr> <byte> [<byte> ...] <size>\n");
+        return;
+    }
+
+    uint8_t addr;
+    uint8_t rsize;
+    if (!parse_hex_byte(argv[1], &addr) || !parse_hex_byte(argv[argc - 1], &rsize)) {
+        printf("ERR syntax addr and size must be single hex bytes\n");
+        return;
+    }
+
+    if (addr < 0x08 || addr > 0x77) {
+        printf("ERR syntax addr out of range\n");
+        return;
+    }
+
+    if (rsize < 1) {
+        printf("ERR syntax size must be > 0\n");
+        return;
+    }
+
+    // argv[2] .. argv[argc - 2] are the bytes to write, the last word is the size
+    uint8_t wbuf[MAX_ARGS];
+    uint8_t wsize = argc - 3;
+    for (uint8_t i = 0; i < wsize; ++i) {
+        if (!parse_hex_byte(argv[2 + i], &wbuf[i])) {
+            printf("ERR syntax data byte %u is not a single hex byte\n", i);
+            return;
+        }
+    }
+
+    uint8_t rbuf[255];
+    int nack_at = 0;
+    int res = bus_xfer(wbuf, rbuf, addr, wsize, rsize, &nack_at);
+
+    if (res == BUS_ERR_NACK_DATA) {
+        printf("ERR nack data %d\n", nack_at);
+        return;
+    }
+
+    if (res < 0) {
+        print_bus_err(res);
+        return;
+    }
+
+    printf("OK");
+
+    for (uint8_t i = 0; i < res; ++i) {
+        printf(" %02x", rbuf[i]);
+    }
+    printf("\n");
 }
 
 void cmd_handle(char *line) {
