@@ -26,6 +26,21 @@ static bool parse_hex_byte(const char *s, uint8_t *out) {
     return true;
 }
 
+// print the ERR line for a negative bus_* result (docs/PROTOCOL.md, Errors)
+static void print_bus_err(int res) {
+    switch (res) {
+    case BUS_ERR_NACK:
+        printf("ERR nack addr\n");
+        break;
+    case BUS_ERR_TIMEOUT:
+        printf("ERR timeout\n");
+        break;
+    default:
+        printf("ERR bus %d\n", res); // unknown code: still exactly one ERR line
+        break;
+    }
+}
+
 static void cmd_scan(int argc, char **argv) {
     printf("# cmd: parsed scan\n");
     if (argc != 1) {
@@ -50,7 +65,38 @@ static void cmd_read(int argc, char **argv) {
         printf("ERR syntax read needs <addr> <size>\n");
         return;
     }
-    printf("OK\n");
+
+    uint8_t addr;
+    uint8_t size;
+    if (!parse_hex_byte(argv[1], &addr) || !parse_hex_byte(argv[2], &size)) {
+        printf("ERR syntax addr and size must be single hex bytes\n");
+        return;
+    }
+
+    if (addr < 0x08 || addr > 0x77) {
+        printf("ERR syntax addr out of range\n");
+        return;
+    }
+
+    if (size < 1) {
+        printf("ERR syntax size must be > 0\n");
+        return;
+    }
+
+    uint8_t buf[255];
+    int res = bus_read(buf, addr, size);
+
+    if (res < 0) {
+        print_bus_err(res);
+        return;
+    }
+
+    printf("OK");
+
+    for (uint8_t i = 0; i < res; ++i) {
+        printf(" %02x", buf[i]);
+    }
+    printf("\n");
 }
 
 static void cmd_write(int argc, char **argv) {

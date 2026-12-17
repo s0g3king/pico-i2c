@@ -4,6 +4,7 @@
 #include "bus.h"
 #include <hardware/gpio.h>
 #include <hardware/i2c.h>
+#include <pico/error.h>
 #include <pico/types.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -12,7 +13,17 @@
 #define BUS_SCL 3
 #define BUS_BAUDRATE 100000
 #define BUS_SCAN_TIMEOUT_US 10000
+#define BUS_XFER_TIMEOUT_US 50000 // whole transfer; 255 bytes at 100 kHz take ~23 ms
 #define BUS_I2C i2c1
+
+// map an SDK result (byte count or PICO_ERROR_*) to a byte count or BUS_ERR_*
+static int map_result(int res) {
+    if (res >= 0)
+        return res;
+    if (res == PICO_ERROR_TIMEOUT)
+        return BUS_ERR_TIMEOUT;
+    return BUS_ERR_NACK; // PICO_ERROR_GENERIC: the SDK can't tell NACK from lost arbitration
+}
 
 void bus_init(void) {
     i2c_init(BUS_I2C, BUS_BAUDRATE);
@@ -41,4 +52,9 @@ int bus_scan(uint8_t *found, int max) {
     }
 
     return count;
+}
+
+int bus_read(uint8_t *buf, uint8_t addr, uint8_t size) {
+    int res = i2c_read_timeout_us(BUS_I2C, addr, buf, size, false, BUS_XFER_TIMEOUT_US);
+    return map_result(res);
 }
