@@ -23,7 +23,7 @@ static uint8_t byte;
 
 // one capture line is built here and printed in one go at STOP: no USB output
 // during a transfer, which would take longer than the 8 entry FIFO lasts
-static char line[1024]; // a 128 byte read is ~540 chars
+static char line[4096];
 static int line_len;
 
 // append to line like printf, stops at the end of the buffer instead of overflowing
