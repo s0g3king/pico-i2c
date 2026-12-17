@@ -25,7 +25,7 @@ int main(void) {
         if (c == '\n' || c == '\r') {
             // line was too long
             if (overflow) {
-                printf("[ERROR] line too long\n");
+                printf("ERR line too long\n");
                 len = 0;
                 overflow = 0;
             }
