@@ -27,8 +27,8 @@ static int map_result(int res) {
 
 void bus_init(void) {
     i2c_init(BUS_I2C, BUS_BAUDRATE);
-    gpio_set_function(BUS_SDA, GPIO_FUNC_I2C); // GP4 -> I2C0 SDA
-    gpio_set_function(BUS_SCL, GPIO_FUNC_I2C); // GP5 -> I2C0 SCL
+    gpio_set_function(BUS_SDA, GPIO_FUNC_I2C); // GP2 -> I2C1 SDA
+    gpio_set_function(BUS_SCL, GPIO_FUNC_I2C); // GP3 -> I2C1 SCL
     gpio_pull_up(BUS_SDA);
     gpio_pull_up(BUS_SCL);
 }
